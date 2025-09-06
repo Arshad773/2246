@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>User App • Neon Glass</title>
+<style>
+  :root{
+    --bg:#070b14;
+    --panel:rgba(255,255,255,.07);
+    --stroke:rgba(255,255,255,.16);
+    --text:#eaf2ff;
+    --muted:#a0aec0;
+    --cyan:#00e5ff;
+    --violet:#8a7dff;
+    --neong:#4dff88;
+    --danger:#ff4d6d;
+    --radius:18px;
+    --shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+    --glowC:0 0 22px rgba(0,229,255,.55), 0 0 44px rgba(0,229,255,.35);
+    --glowV:0 0 22px rgba(138,125,255,.55), 0 0 44px rgba(138,125,255,.35);
+    --glowG:0 0 22px rgba(77,255,136,.55), 0 0 44px rgba(77,255,136,.35);
+    --transition:.35s ease;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:
+    radial-gradient(1400px 800px at 10% -10%, rgba(0,229,255,.15), transparent 60%),
+    radial-gradient(1200px 600px at 100% 0%, rgba(138,125,255,.12), transparent 60%),
+    linear-gradient(180deg, #050712, #0a1020 60%, #060912 100%);
+    color:var(--text);font-family:Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    min-height:100dvh;overflow-x:hidden;
+  }
+  header{
+    position:sticky;top:0;z-index:25;
+    display:flex;align-items:center;justify-content:center;gap:.7rem;
+    padding:.7rem 1rem;background:linear-gradient(180deg, rgba(10,16,32,.9), rgba(10,16,32,.55));
+    border-bottom:1px solid var(--stroke);backdrop-filter:blur(12px)
+  }
+  .hamburger{
+    position:absolute;left:.6rem;top:.5rem;
+    width:42px;height:42px;border-radius:14px;display:grid;place-items:center;cursor:pointer;
+    background:linear-gradient(135deg, rgba(0,229,255,.14), rgba(138,125,255,.14));
+    border:1px solid var(--stroke);box-shadow:var(--shadow);transition:transform var(--transition), box-shadow var(--transition)
+  }
+  .hamburger:hover{transform:translateY(-2px) scale(1.03);box-shadow:var(--shadow),var(--glowC)}
+  .brand{display:flex;align-items:center;gap:.6rem}
+  .brand img{width:34px;height:34px;border-radius:10px;object-fit:cover;box-shadow:var(--glowC)}
+  .brand .name{font-weight:700}
+  main{padding:14px;max-width:1024px;margin:0 auto}
+
+  /* Slide-in Menu */
+  .drawer{
+    position:fixed;inset:0;display:grid;grid-template-columns:78% 22%;z-index:40;pointer-events:none;
+  }
+  .drawer .panel{
+    transform:translateX(-100%);transition:transform var(--transition);pointer-events:auto;
+    background:linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.04));
+    border-right:1px solid var(--stroke);backdrop-filter:blur(14px);box-shadow:var(--shadow);padding:14px;
+  }
+  .drawer .scrim{background:rgba(0,0,0,.45);opacity:0;transition:opacity var(--transition)}
+  .drawer.open .panel{transform:none}
+  .drawer.open .scrim{opacity:1;pointer-events:auto}
+  .menu a, .menu button{
+    display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;
+    background:rgba(255,255,255,.06);border:1px solid var(--stroke);border-radius:14px;
+    padding:.75rem .85rem;margin:.35rem 0;color:var(--text);text-decoration:none;cursor:pointer;
+    transition:transform var(--transition), box-shadow var(--transition), background var(--transition)
+  }
+  .menu a:hover, .menu button:hover{transform:translateY(-2px);box-shadow:var(--glowV)}
+  .pill{font-size:.72rem;background:rgba(0,229,255,.18);padding:.15rem .5rem;border-radius:999px;border:1px solid var(--stroke)}
+
+  /* Search */
+  .search{
+    display:flex;gap:.6rem;align-items:center;margin:10px 0;
+    background:rgba(255,255,255,.07);border:1px solid var(--stroke);border-radius:16px;padding:.55rem .7rem;
+    box-shadow:var(--shadow);transition:box-shadow var(--transition)
+  }
+  .search:focus-within{box-shadow:var(--glowC)}
+  .search input{
+    background:transparent;border:0;outline:none;color:var(--text);flex:1;font-size:1rem
+  }
+
+  /* Cards Grid */
+  .grid{display:grid;gap:14px}
+  @media(min-width:720px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media(min-width:980px){.grid{grid-template-columns:repeat(3,1fr)}}
+  .card{
+    border:1px solid var(--stroke);border-radius:18px;background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+    overflow:hidden;box-shadow:var(--shadow);transition:transform var(--transition), box-shadow var(--transition)
+  }
+  .card:hover{transform:translateY(-4px);box-shadow:var(--shadow), var(--glowG)}
+  .card img{width:100%;height:160px;object-fit:cover}
+  .card .info{padding:12px}
+  .muted{color:var(--muted);font-size:.88rem}
+  .btn{
+    display:inline-flex;align-items:center;gap:.5rem;border-radius:14px;padding:.55rem .8rem;border:1px solid var(--stroke);
+    background:linear-gradient(135deg, rgba(0,229,255,.16), rgba(138,125,255,.16));color:var(--text);
+    box-shadow:var(--shadow);cursor:pointer;transition:transform var(--transition), box-shadow var(--transition), opacity var(--transition); position:relative; overflow:hidden;
+  }
+  .btn:hover{transform:translateY(-2px) scale(1.02);box-shadow:var(--shadow), var(--glowC)}
+  .btn:active{transform:translateY(0) scale(.98);opacity:.95}
+  .btn.secondary{background:linear-gradient(135deg, rgba(77,255,136,.16), rgba(0,229,255,.14))}
+  .btn.danger{background:linear-gradient(135deg, rgba(255,77,109,.18), rgba(255,77,109,.12))}
+  .btn.small{padding:.45rem .6rem;border-radius:12px;font-size:.9rem}
+
+  /* Modal */
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+  .modal.show{display:flex;background:rgba(0,0,0,.45);animation:fade .35s ease}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .sheet{
+    width:100%;max-width:720px;border:1px solid var(--stroke);border-radius:20px;
+    background:linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.05));
+    box-shadow:var(--shadow);backdrop-filter:blur(12px);padding:14px;animation:up .35s ease
+  }
+  @keyframes up{from{transform:translateY(12px);opacity:.8}to{transform:none;opacity:1}}
+
+  /* Forms */
+  label{font-size:.82rem;color:var(--muted)}
+  input, textarea{
+    width:100%;padding:.75rem .85rem;border-radius:14px;border:1px solid var(--stroke);
+    background:rgba(255,255,255,.06);color:var(--text);outline:none;
+    transition:border var(--transition), box-shadow var(--transition)
+  }
+  input:focus, textarea:focus{border-color:rgba(0,229,255,.55);box-shadow:var(--glowC)}
+  textarea{min-height:80px;resize:vertical}
+
+  /* Accordion */
+  details{border:1px solid var(--stroke);border-radius:16px;padding:10px;background:rgba(255,255,255,.06);box-shadow:var(--shadow);margin:.5rem 0}
+  summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:.6rem}
+  summary::-webkit-details-marker{display:none}
+  .bottom-bar{
+    position:sticky;bottom:0;z-index:10;background:linear-gradient(180deg, rgba(10,16,32,.25), rgba(10,16,32,.8));
+    backdrop-filter:blur(10px);border-top:1px solid var(--stroke);padding:.4rem .6rem;display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center
+  }
+
+  .tag{font-size:.78rem;padding:.35rem .6rem;border-radius:999px;border:1px solid var(--stroke);background:rgba(255,255,255,.06)}
+  .center{text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <button id="menuBtn" class="hamburger" aria-label="Menu">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+  </button>
+  <div class="brand">
+    <img id="brandLogo" alt="Logo" src=""/>
+    <div class="name" id="brandName">Brand</div>
+  </div>
+</header>
+
+<!-- Drawer -->
+<div id="drawer" class="drawer">
+  <div class="panel">
+    <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.6rem">
+      <div class="pill" id="userStatePill">Guest</div>
+      <button id="closeDrawer" class="btn small" style="margin-left:auto">Close</button>
+    </div>
+    <div class="menu" id="menuLinks">
+      <!-- Filled dynamically (logged in vs guest) -->
+    </div>
+  </div>
+  <div class="scrim"></div>
+</div>
+
+<main>
+  <!-- Search -->
+  <div class="search">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <input id="searchInput" placeholder="Search products..." />
+  </div>
+
+  <!-- Products Grid -->
+  <section>
+    <div id="products" class="grid"></div>
+  </section>
+
+  <!-- Bookmarks -->
+  <section style="margin-top:18px">
+    <h3>Bookmarks</h3>
+    <div id="bookmarks" class="grid"></div>
+  </section>
+
+  <!-- Purchase History -->
+  <section style="margin-top:18px">
+    <h3>Purchase History</h3>
+    <div id="purchases" class="grid"></div>
+  </section>
+
+  <!-- Contact Us -->
+  <section style="margin-top:18px">
+    <h3>Contact Us</h3>
+    <div class="card" style="padding:12px">
+      <div class="info">
+        <div class="muted" id="contactBrand">Brand Name:</div>
+        <div class="muted" id="contactOperator">Legal Operator:</div>
+        <div class="muted" id="contactCity">City/State/PIN:</div>
+        <div class="muted" id="contactEmail">Email:</div>
+        <div class="muted" id="contactPhone">Phone:</div>
+        <div class="muted" id="contactAddress">Address:</div>
+        <div class="muted" id="contactYT">YouTube Link:</div>
+        <div class="muted" id="contactTG">Telegram Link:</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Bottom Policies -->
+<div class="bottom-bar">
+  <button class="btn small" data-policy="refund">Refund Policy</button>
+  <button class="btn small" data-policy="terms">Terms & Conditions</button>
+  <button class="btn small" data-policy="delivery">Delivery Policy</button>
+  <button class="btn small" data-policy="privacy">Privacy Policy</button>
+  <button class="btn small" data-policy="contact">Contact Us</button>
+  <a id="ytBtn" class="btn small" target="_blank" rel="noopener">YouTube</a>
+  <a id="tgBtn" class="btn small" target="_blank" rel="noopener">Telegram</a>
+</div>
+
+<!-- Product Modal -->
+<div id="productModal" class="modal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.6rem">
+      <strong id="mTitle">Product</strong>
+      <button id="mClose" class="btn small" style="margin-left:auto">Close</button>
+    </div>
+    <img id="mImage" alt="" style="width:100%;height:220px;object-fit:cover;border-radius:14px;border:1px solid var(--stroke)"/>
+    <div style="margin-top:10px" class="muted" id="mDesc"></div>
+    <div style="margin-top:8px">
+      <span class="tag">MRP: <s id="mReal">₹0</s></span>
+      <span class="tag" style="box-shadow:var(--glowG)">Deal: <b id="mDisc">₹0</b></span>
+    </div>
+    <div class="muted" style="margin-top:6px">Fill details to proceed:</div>
+    <div class="grid" style="margin-top:6px">
+      <div><label>Name</label><input id="mName" placeholder="Your name"/></div>
+      <div><label>Email</label><input id="mEmail" type="email" placeholder="you@email.com"/></div>
+      <div><label>Phone</label><input id="mPhone" placeholder="+91..." /></div>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:12px">
+      <button id="mBookmark" class="btn secondary">Bookmark</button>
+      <button id="mBuy" class="btn">Buy Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- Policy Modal -->
+<div id="policyModal" class="modal"><div class="sheet">
+  <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.6rem">
+    <strong id="policyTitle">Policy</strong>
+    <button id="policyClose" class="btn small" style="margin-left:auto">Close</button>
+  </div>
+  <div id="policyBody" class="muted"></div>
+</div></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getDatabase, ref, get, set, update, push, onValue, child } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  // ======= CONFIG (PASTE YOURS) =======
+  /*
+  <!-- ========== PASTE YOUR FIREBASE CONFIG HERE ========== -->
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY_HERE",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    databaseURL: "https://YOUR_PROJECT_ID.firebaseio.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT_ID.appspot.com",
+    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+  <!-- ========== END FIREBASE CONFIG SECTION ========== -->
+  */
+  // For quick preview without errors (replace immediately):
+  // Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyCc_mBjmgl0cE4y0HsSSfRzWlIcEUZyt8o",
+  authDomain: "arshad4444-42ace.firebaseapp.com",
+  databaseURL: "https://arshad4444-42ace-default-rtdb.firebaseio.com",
+  projectId: "arshad4444-42ace",
+  storageBucket: "arshad4444-42ace.firebasestorage.app",
+  messagingSenderId: "46158171081",
+  appId: "1:46158171081:web:c645cafb1653764153f618"
+};
+  // UI refs
+  const drawer = document.getElementById('drawer');
+  const menuBtn = document.getElementById('menuBtn');
+  const closeDrawer = document.getElementById('closeDrawer');
+  const menuLinks = document.getElementById('menuLinks');
+  const userStatePill = document.getElementById('userStatePill');
+
+  const brandLogo = document.getElementById('brandLogo');
+  const brandNameTop = document.getElementById('brandName');
+
+  const productsWrap = document.getElementById('products');
+  const bookmarksWrap = document.getElementById('bookmarks');
+  const purchasesWrap = document.getElementById('purchases');
+  const searchInput = document.getElementById('searchInput');
+
+  const contactEls = {
+    brand: document.getElementById('contactBrand'),
+    op: document.getElementById('contactOperator'),
+    city: document.getElementById('contactCity'),
+    email: document.getElementById('contactEmail'),
+    phone: document.getElementById('contactPhone'),
+    addr: document.getElementById('contactAddress'),
+    yt: document.getElementById('contactYT'),
+    tg: document.getElementById('contactTG'),
+  };
+  const ytBtn = document.getElementById('ytBtn');
+  const tgBtn = document.getElementById('tgBtn');
+
+  // Modal refs
+  const m = {
+    root: document.getElementById('productModal'),
+    title: document.getElementById('mTitle'),
+    image: document.getElementById('mImage'),
+    desc: document.getElementById('mDesc'),
+    real: document.getElementById('mReal'),
+    disc: document.getElementById('mDisc'),
+    name: document.getElementById('mName'),
+    email: document.getElementById('mEmail'),
+    phone: document.getElementById('mPhone'),
+    bookmark: document.getElementById('mBookmark'),
+    buy: document.getElementById('mBuy'),
+    close: document.getElementById('mClose'),
+  };
+  const policyModal = {
+    root: document.getElementById('policyModal'),
+    title: document.getElementById('policyTitle'),
+    body: document.getElementById('policyBody'),
+    close: document.getElementById('policyClose'),
+  };
+
+  // Drawer logic
+  menuBtn.addEventListener('click', ()=> drawer.classList.add('open'));
+  closeDrawer.addEventListener('click', ()=> drawer.classList.remove('open'));
+  drawer.querySelector('.scrim').addEventListener('click', ()=> drawer.classList.remove('open'));
+
+  // Auth aware menu
+  onAuthStateChanged(auth, (user)=>{
+    userStatePill.textContent = user ? (user.email || 'User') : 'Guest';
+    renderMenu();
+    renderBookmarks();
+    renderPurchases();
+  });
+
+  function renderMenu(){
+    const user = auth.currentUser;
+    const items = [];
+    if(user){
+      items.push(btn('Username: '+(user.email||'User'), null, true));
+      items.push(linkBtn('Products', ()=>scrollToSection(productsWrap)));
+      items.push(linkBtn('Purchase History', ()=>scrollToSection(purchasesWrap)));
+      items.push(linkBtn('Bookmarks', ()=>scrollToSection(bookmarksWrap)));
+      items.push(linkBtn('Contact Us', ()=>scrollToContact()));
+      items.push(btn('Logout', logout, false, 'danger'));
+    }else{
+      items.push(linkBtn('Products', ()=>scrollToSection(productsWrap)));
+      items.push(linkBtn('Bookmarks (Login)', ()=>promptLogin()));
+      items.push(linkBtn('Contact Us', ()=>scrollToContact()));
+      items.push(btn('Login / Signup', promptLogin));
+    }
+    menuLinks.innerHTML='';
+    items.forEach(el=>menuLinks.appendChild(el));
+  }
+
+  function btn(text, handler, disabled=false, kind=''){
+    const b = document.createElement('button'); b.className='btn '+(kind?kind:''); b.textContent=text;
+    if(disabled){ b.disabled=true; b.style.opacity=.75 }
+    if(handler) b.addEventListener('click', handler);
+    return b;
+  }
+  function linkBtn(text, handler){ return btn(text, ()=>{ drawer.classList.remove('open'); handler(); }); }
+  function scrollToSection(el){ el.scrollIntoView({behavior:'smooth', block:'start'}); }
+  function scrollToContact(){ document.getElementById('contactBrand').scrollIntoView({behavior:'smooth'}); }
+
+  // Login / Signup prompt (simple modal-ish via prompt)
+  async function promptLogin(){
+    const mode = confirm('OK = Login, Cancel = Signup') ? 'login' : 'signup';
+    const email = prompt('Email:'); if(!email) return;
+    const pass  = prompt('Password:'); if(!pass) return;
+    try{
+      if(mode==='login') await signInWithEmailAndPassword(auth, email, pass);
+      else await createUserWithEmailAndPassword(auth, email, pass);
+      toast(mode==='login'?'Logged in':'Account created');
+      drawer.classList.remove('open');
+    }catch(e){ alert(e.message); }
+  }
+  function logout(){ signOut(auth); }
+
+  // Brand header + Contact
+  async function hydrateBrandAndContact(){
+    const b = await get(ref(db, '/meta/brand'));
+    const brand = b.exists()? b.val() : {};
+    brandLogo.src = brand.logoUrl||''; brandNameTop.textContent = brand.name||'Brand';
+
+    const c = await get(ref(db, '/meta/contact'));
+    const ct = c.exists()? c.val() : {};
+    contactEls.brand.textContent = 'Brand Name: ' + (ct.brandName || '');
+    contactEls.op.textContent    = 'Legal Operator: ' + (ct.operator || '');
+    contactEls.city.textContent  = 'City/State/PIN: ' + (ct.cityStatePin || '');
+    contactEls.email.textContent = 'Email: ' + (ct.email || '');
+    contactEls.phone.textContent = 'Phone: ' + (ct.phone || '');
+    contactEls.addr.textContent  = 'Address: ' + (ct.address || '');
+    contactEls.yt.textContent    = 'YouTube Link: ' + (ct.socialYoutube || '');
+    contactEls.tg.textContent    = 'Telegram Link: ' + (ct.socialTelegram || '');
+    ytBtn.href = ct.socialYoutube || '#';
+    tgBtn.href = ct.socialTelegram || '#';
+  }
+  hydrateBrandAndContact();
+
+  // Products list + search
+  let allProducts = {};
+  onValue(ref(db, '/products'), (snap)=>{
+    allProducts = snap.exists()? snap.val() : {};
+    drawProducts();
+    renderBookmarks();
+  });
+  searchInput.addEventListener('input', drawProducts);
+
+  function drawProducts(){
+    const q = (searchInput.value||'').toLowerCase();
+    const entries = Object.entries(allProducts).sort((a,b)=> (b[1]?.createdAt||0) - (a[1]?.createdAt||0));
+    productsWrap.innerHTML='';
+    const filtered = entries.filter(([id,p])=>{
+      const t = (p.title||'').toLowerCase();
+      const d = (p.description||'').toLowerCase();
+      return t.includes(q)||d.includes(q);
+    });
+    if(filtered.length===0){ productsWrap.innerHTML = '<div class="muted">No products found.</div>'; return; }
+    for(const [id, p] of filtered){
+      const card = document.createElement('div'); card.className='card';
+      card.innerHTML = `
+        <img src="${escapeHtml(p.imageUrl||'')}" alt="">
+        <div class="info">
+          <div style="display:flex;justify-content:space-between;gap:.6rem;align-items:center">
+            <strong>${escapeHtml(p.title||'Untitled')}</strong>
+            <span class="tag">₹${Number(p.discountedPrice||0)} <s style="opacity:.6">₹${Number(p.realPrice||0)}</s></span>
+          </div>
+          <div class="muted" style="margin:.35rem 0">${escapeHtml((p.description||'').slice(0,90))}${(p.description||'').length>90?'...':''}</div>
+          <button class="btn" data-view="${id}">View</button>
+        </div>
+      `;
+      productsWrap.appendChild(card);
+    }
+    // bind view
+    productsWrap.querySelectorAll('[data-view]').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        const id = b.getAttribute('data-view');
+        openProductModal(id);
+      });
+    });
+  }
+
+  let currentProductId=null;
+  function openProductModal(id){
+    const p = allProducts[id]; if(!p) return;
+    currentProductId=id;
+    m.title.textContent = p.title || 'Product';
+    m.image.src = p.imageUrl || '';
+    m.desc.textContent = p.description || '';
+    m.real.textContent = '₹'+Number(p.realPrice||0);
+    m.disc.textContent = '₹'+Number(p.discountedPrice||0);
+    m.name.value = ''; m.email.value=''; m.phone.value='';
+    m.root.classList.add('show');
+  }
+  m.close.addEventListener('click', ()=> m.root.classList.remove('show'));
+
+  // Bookmark logic
+  m.bookmark.addEventListener('click', async ()=>{
+    const user = auth.currentUser;
+    if(!user){ alert('Please login to bookmark'); return; }
+    const pid = currentProductId; if(!pid) return;
+    const markRef = ref(db, `/users/${user.uid}/bookmarks/${pid}`);
+    const s = await get(markRef);
+    if(s.exists()){
+      await set(markRef, null);
+      toast('Removed from bookmarks');
+    }else{
+      await set(markRef, true);
+      toast('Bookmarked');
+    }
+    renderBookmarks();
+  });
+
+  async function renderBookmarks(){
+    const user = auth.currentUser;
+    bookmarksWrap.innerHTML = '';
+    if(!user){ bookmarksWrap.innerHTML = '<div class="muted">Login to see bookmarks.</div>'; return; }
+    const s = await get(ref(db, `/users/${user.uid}/bookmarks`));
+    const ids = s.exists()? Object.keys(s.val()||{}) : [];
+    if(ids.length===0){ bookmarksWrap.innerHTML='<div class="muted">No bookmarks yet.</div>'; return; }
+    for(const id of ids){
+      const p = allProducts[id]; if(!p) continue;
+      const c = document.createElement('div'); c.className='card';
+      c.innerHTML = `
+        <img src="${escapeHtml(p.imageUrl||'')}" alt="">
+        <div class="info">
+          <strong>${escapeHtml(p.title||'Untitled')}</strong>
+          <div style="display:flex;gap:.5rem;margin-top:.5rem">
+            <button class="btn small" data-view="${id}">View</button>
+            <button class="btn small danger" data-unmark="${id}">Remove</button>
+          </div>
+        </div>`;
+      bookmarksWrap.appendChild(c);
+    }
+    bookmarksWrap.querySelectorAll('[data-view]').forEach(b=> b.addEventListener('click', ()=> openProductModal(b.getAttribute('data-view'))));
+    bookmarksWrap.querySelectorAll('[data-unmark]').forEach(async b=>{
+      b.addEventListener('click', async ()=>{
+        const id = b.getAttribute('data-unmark'); const user = auth.currentUser; if(!user) return;
+        await set(ref(db, `/users/${user.uid}/bookmarks/${id}`), null); renderBookmarks();
+      });
+    });
+  }
+
+  // Purchases
+  async function renderPurchases(){
+    const user = auth.currentUser;
+    purchasesWrap.innerHTML='';
+    if(!user){ purchasesWrap.innerHTML = '<div class="muted">Login to see purchases.</div>'; return; }
+    const s = await get(ref(db, `/users/${user.uid}/purchases`));
+    const map = s.exists()? s.val() : {};
+    const orderIds = Object.keys(map);
+    if(orderIds.length===0){ purchasesWrap.innerHTML='<div class="muted">No purchases yet.</div>'; return; }
+    // fetch each order snapshot
+    for(const oid of orderIds){
+      const oSnap = await get(ref(db, `/orders/${oid}`));
+      const o = oSnap.exists()? oSnap.val() : null;
+      if(!o) continue;
+      const ps = o.productSnapshot||{};
+      const card = document.createElement('div'); card.className='card';
+      card.innerHTML = `
+        <div class="info">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem">
+            <strong>${escapeHtml(ps.title||o.productId||'')}</strong>
+            <span class="tag">₹${Number(ps.discountedPrice||0)}</span>
+          </div>
+          <div class="muted">Order #${oid.slice(-6).toUpperCase()} • ${new Date(o.createdAt||0).toLocaleString()}</div>
+        </div>`;
+      purchasesWrap.appendChild(card);
+    }
+  }
+
+  // Buy flow
+  m.buy.addEventListener('click', async ()=>{
+    const user = auth.currentUser;
+    if(!user){ alert('Please login to purchase'); return; }
+    const p = allProducts[currentProductId]; if(!p) return;
+    const userInput = {
+      name: (m.name.value||'').trim(),
+      email: (m.email.value||'').trim(),
+      phone: (m.phone.value||'').trim(),
+    };
+    if(!userInput.name || !userInput.email || !userInput.phone){ alert('Fill name, email and phone'); return; }
+    try{
+      const orderRef = push(ref(db, '/orders'));
+      await set(orderRef, {
+        productId: currentProductId,
+        productSnapshot: {
+          title: p.title||'',
+          imageUrl: p.imageUrl||'',
+          description: p.description||'',
+          realPrice: Number(p.realPrice||0),
+          discountedPrice: Number(p.discountedPrice||0),
+          razorpayLink: p.razorpayLink||''
+        },
+        userInput,
+        createdAt: Date.now()
+      });
+      await set(ref(db, `/users/${auth.currentUser.uid}/purchases/${orderRef.key}`), true);
+      toast('Order created. Redirecting to payment...');
+      // Redirect to Razorpay
+      const link = p.razorpayLink||'#';
+      window.location.href = link;
+    }catch(e){ alert(e.message); }
+  });
+
+  // Policies
+  const policies = {
+    refund: {
+      title: 'Refund Policy',
+      body: `
+      • Refunds are available for eligible orders within 7 days of purchase if service/product not delivered as promised.<br/>
+      • To request a refund, email support with Order ID and reason.<br/>
+      • Processing time: 5–7 business days to original payment method.<br/>
+      • Non-refundable: successfully delivered digital goods, payment gateway charges.`
+    },
+    terms: {
+      title: 'Terms & Conditions',
+      body: `
+      • By using our website/app you agree to our policies and local laws.<br/>
+      • Prices/offers may change without prior notice.<br/>
+      • Misuse, fraud or abuse may lead to suspension of your account.<br/>
+      • Disputes subject to operator’s jurisdiction.`
+    },
+    delivery: {
+      title: 'Delivery Policy',
+      body: `
+      • Digital products/services are delivered to your registered email or within your account dashboard.<br/>
+      • Typical delivery: instant to 24 hours depending on product type.<br/>
+      • In case of delay, contact support with Order ID.`
+    },
+    privacy: {
+      title: 'Privacy Policy',
+      body: `
+      • We collect minimal personal data (name, email, phone) to process your orders.<br/>
+      • Data is stored securely in Firebase; we do not sell your data.<br/>
+      • You may request deletion of your data by contacting support.`
+    },
+    contact: {
+      title: 'Contact & Support',
+      body: `
+      • Email/Phone/Address are listed in the Contact Us section above.<br/>
+      • For faster help, include your Order ID and registered email.`
+    }
+  };
+  document.querySelectorAll('[data-policy]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const key = b.getAttribute('data-policy');
+      const p = policies[key]; if(!p) return;
+      policyModal.title.textContent = p.title;
+      policyModal.body.innerHTML = p.body;
+      policyModal.root.classList.add('show');
+    });
+  });
+  policyModal.close.addEventListener('click', ()=> policyModal.root.classList.remove('show'));
+
+  // Helpers
+  function toast(msg){
+    const t = document.createElement('div');
+    t.textContent = msg;
+    t.style.position='fixed'; t.style.bottom='20px'; t.style.left='50%'; t.style.transform='translateX(-50%)';
+    t.style.background='rgba(0,229,255,.18)'; t.style.border='1px solid var(--stroke)'; t.style.backdropFilter='blur(8px)';
+    t.style.padding='10px 14px'; t.style.borderRadius='12px'; t.style.boxShadow='var(--glowC)'; t.style.zIndex='60';
+    document.body.appendChild(t); setTimeout(()=>t.remove(), 2000);
+  }
+  function escapeHtml(str){ return (str||'').replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;" }[m])); }
+
+  // Initial draws
+  renderMenu(); drawProducts(); renderBookmarks(); renderPurchases();
+</script>
+</body>
+</html>
